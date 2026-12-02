@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PyConsole+ · Python dans le navigateur</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +16,8 @@
   <button id="open">Ouvrir</button>
   <button id="save">Enregistrer</button>
   <button id="share">Partager</button>
+  <button id="reset" title="Efface toutes les variables">Réinitialiser</button>
+  <button id="fm" title="Réduire la police">A−</button><button id="fp" title="Agrandir la police">A+</button>
   <span class="sp"></span>
   <span id="status">Chargement de Python…</span>
   <button id="theme" title="Changer de thème">◐</button>
@@ -25,6 +28,7 @@
     <div class="bar">script.py<span class="hint">Ctrl+Entrée : exécuter (la sélection si elle existe)</span></div>
     <div id="ed"></div>
   </section>
+  <div id="gut" title="Glisser pour redimensionner"></div>
   <section id="right">
     <div class="bar">
       <button class="tab on" data-p="cons">Console</button>
@@ -46,6 +50,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script src="app.js"></script>
 </body>

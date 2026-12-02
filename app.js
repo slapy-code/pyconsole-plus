@@ -10,7 +10,8 @@ $('#theme').onclick = () => { const t = document.documentElement.dataset.t === '
 
 // Exemples
 const EX = {
-  'Bonjour': 'nom = input("Comment vous appelez-vous ? ")\nprint(f"Bonjour {nom} !")\n\nfor i in range(1, 6):\n    print(i, "au carré =", i**2)\n',
+  'Bonjour': 'nom = "Python"\nprint(f"Bonjour {nom} !")\n\nfor i in range(1, 6):\n    print(i, "au carré =", i**2)\n',
+  'Saisie (input)': 'nom = input("Votre prénom ? ")\nprint(f"Bonjour {nom} !")\n',
   'Graphique (matplotlib)': 'import numpy as np\nimport matplotlib.pyplot as plt\n\nx = np.linspace(0, 2 * np.pi, 200)\nplt.plot(x, np.sin(x), label="sin")\nplt.plot(x, np.cos(x), label="cos")\nplt.legend(); plt.grid(True)\nplt.title("Sinus et cosinus")\nplt.show()\n',
   'Tableau (pandas)': 'import pandas as pd\n\ndf = pd.DataFrame({"ville": ["Paris", "Lyon", "Lille"], "habitants": [2.1, 0.5, 0.23]})\nprint(df.describe())\ndf\n',
   'Calcul formel (sympy)': 'from sympy import symbols, diff, integrate, sin\n\nx = symbols("x")\nprint(diff(x**3 * sin(x), x))\nprint(integrate(x * sin(x), x))\n',
@@ -22,15 +23,38 @@ $('#ex').onchange = e => { if (e.target.value) cm.setValue(EX[e.target.value]); 
 // Éditeur
 const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
-let start = lsGet('pc-code') ?? EX['Bonjour'];
+let start = lsGet('pc2-code') ?? EX['Bonjour'];
 const h = location.hash.match(/^#c=(.+)/);
 if (h) { try { start = unb64(h[1]) } catch {} }
 const cm = CodeMirror($('#ed'), {
   value: start, mode: 'python', theme: 'pc', lineNumbers: true, indentUnit: 4,
   matchBrackets: true, autoCloseBrackets: true,
-  extraKeys: { 'Ctrl-Enter': run, 'Cmd-Enter': run, Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.execCommand('insertSoftTab') }
+  extraKeys: { 'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment', 'Ctrl-Enter': run, 'Cmd-Enter': run, Tab: c => c.somethingSelected() ? c.indentSelection('add') : c.execCommand('insertSoftTab') }
 });
-cm.on('change', () => lsSet('pc-code', cm.getValue()));
+cm.on('change', () => lsSet('pc2-code', cm.getValue()));
+
+// Autocomplétion et erreurs
+function hint(c) {
+  const cur = c.getCursor(), line = c.getLine(cur.line).slice(0, cur.ch);
+  if (!cons || !line.trim()) return;
+  try { const [m, s] = cons.complete(line).toJs(); if (m.length) return { list: m.slice(0, 40), from: CodeMirror.Pos(cur.line, s), to: cur } } catch {}
+}
+cm.on('inputRead', (c, ch) => { if (!busy && cons && /[\w.]/.test(ch.text[0]) && !c.state.completionActive) c.showHint({ hint, completeSingle: false }) });
+let errLines = [];
+function clearErr() { errLines.forEach(l => cm.removeLineClass(l, 'background', 'errline')); errLines = [] }
+function markErr(msg, off) {
+  const m = [...msg.matchAll(/File "<exec>", line (\d+)/g)].pop(); if (!m) return;
+  const l = +m[1] - 1 + off; cm.addLineClass(l, 'background', 'errline'); errLines.push(l); cm.scrollIntoView({ line: l, ch: 0 }, 80);
+}
+$('#reset').onclick = () => { if (!py || busy) return; py.runPython('_reset()'); after(); echo('Variables réinitialisées.', 'info') };
+let fs = +lsGet('pc-fs') || 13.5;
+const setFs = d => { fs = Math.min(24, Math.max(10, fs + d)); document.documentElement.style.setProperty('--fs', fs + 'px'); lsSet('pc-fs', fs); cm.refresh() };
+$('#fm').onclick = () => setFs(-1); $('#fp').onclick = () => setFs(1); setFs(0);
+$('#gut').onpointerdown = e => {
+  const g = e.target, r = $('main').getBoundingClientRect(); g.setPointerCapture(e.pointerId);
+  g.onpointermove = ev => { $('main').style.setProperty('--lw', Math.min(r.width - 220, Math.max(220, ev.clientX - r.left)) + 'px'); cm.refresh() };
+  g.onpointerup = () => { g.onpointermove = g.onpointerup = null };
+};
 
 // Fichiers et partage
 $('#open').onclick = () => $('#file').click();
@@ -51,7 +75,7 @@ const repr = v => py.globals.get('repr')(v);
 async function load(code) {
   try { await py.loadPackagesFromImports(code, { messageCallback: m => echo(m, 'info'), errorCallback: m => echo(m, 'err') }) } catch {}
 }
-const pipify = src => src.replace(/^%pip install (.+)$/gm, (_, p) => `import micropip\nawait micropip.install(${JSON.stringify(p.trim().split(/\s+/))})`);
+const pipify = src => src.replace(/^%pip install (.+)$/gm, (_, p) => `import micropip; await micropip.install(${JSON.stringify(p.trim().split(/\s+/))})`);
 
 async function after() {
   const f = py.globals.get('_figs')();
@@ -82,9 +106,12 @@ async function run() {
   if (busy || !py) return;
   lock(true); setStatus('Exécution…', 'busy');
   const code = cm.somethingSelected() ? cm.getSelection() : cm.getValue();
+  const off = cm.somethingSelected() ? cm.getCursor('from').line : 0;
   echo('▶ Exécution du script', 'cmd');
-  await load(code);
-  try { await py.runPythonAsync(pipify(code)) } catch (e) { echo(e.message.trimEnd(), 'err') }
+  clearErr(); await load(code);
+  const t0 = performance.now(); let good = true;
+  try { await py.runPythonAsync(pipify(code)) } catch (e) { good = false; echo(e.message.trimEnd(), 'err'); markErr(e.message, off) }
+  echo((good ? '✓ Terminé en ' : '✗ Échec après ') + ((performance.now() - t0) / 1000).toFixed(2) + ' s', good ? 'ok' : 'err');
   await after(); lock(false); setStatus('Python ' + ver + ' prêt', 'ok');
 }
 $('#run').onclick = run;
@@ -140,6 +167,10 @@ def _figs():
 def _vars():
     return json.dumps([[k, type(v).__name__, repr(v)[:80]] for k, v in list(globals().items())
                        if not k.startswith('_') and not isinstance(v, types.ModuleType)])
+def _reset():
+    for k in [k for k in list(globals()) if k not in _keep and not k.startswith('_')]:
+        del globals()[k]
+_keep = set(globals()) | {'_keep'}
 `);
     const { PyodideConsole } = py.pyimport('pyodide.console');
     cons = PyodideConsole(py.globals);

@@ -25,3 +25,8 @@ Le site sera disponible sur `https://VOTRE_NOM.github.io/pyconsole-plus/`.
 Avec la CLI GitHub : `gh repo create pyconsole-plus --public --source=. --push`, puis activez Pages comme ci-dessus.
 
 > Le premier chargement télécharge Python (~10 Mo) depuis jsDelivr ; les suivants sont mis en cache.
+
+## Nouveautés
+- Autocomplétion dans l'éditeur, `Ctrl+/` pour commenter, ligne en erreur surlignée, durée d'exécution
+- Bouton « Réinitialiser », taille de police réglable, séparateur éditeur/console redimensionnable
+- L'exemple par défaut ne demande plus aucune saisie (l'exemple « Saisie (input) » reste disponible)
