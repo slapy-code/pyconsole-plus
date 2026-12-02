@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PyConsole+ · Python dans le navigateur</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><b>Py</b>Console+</div>
+  <button id="run" class="primary" disabled>▶ Exécuter</button>
+  <select id="ex" title="Exemples"><option value="">Exemples…</option></select>
+  <button id="open">Ouvrir</button>
+  <button id="save">Enregistrer</button>
+  <button id="share">Partager</button>
+  <span class="sp"></span>
+  <span id="status">Chargement de Python…</span>
+  <button id="theme" title="Changer de thème">◐</button>
+  <input type="file" id="file" accept=".py,.txt" hidden>
+</header>
+<main>
+  <section id="left">
+    <div class="bar">script.py<span class="hint">Ctrl+Entrée : exécuter (la sélection si elle existe)</span></div>
+    <div id="ed"></div>
+  </section>
+  <section id="right">
+    <div class="bar">
+      <button class="tab on" data-p="cons">Console</button>
+      <button class="tab" data-p="vars">Variables</button>
+      <span class="sp"></span>
+      <button id="clr">Effacer</button>
+    </div>
+    <div id="cons" class="pane">
+      <div id="out"></div>
+      <div id="row"><span id="ps">&gt;&gt;&gt;</span><textarea id="inp" rows="1" spellcheck="false" autocomplete="off" placeholder="Tapez du Python · Tab : compléter · ↑↓ : historique" disabled></textarea></div>
+    </div>
+    <div id="vars" class="pane" hidden>
+      <table><thead><tr><th>Nom</th><th>Type</th><th>Valeur</th></tr></thead><tbody></tbody></table>
+      <p id="novars">Aucune variable pour l’instant. Exécutez du code pour la voir apparaître ici.</p>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
